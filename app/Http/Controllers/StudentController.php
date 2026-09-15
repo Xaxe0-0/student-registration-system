@@ -26,6 +26,7 @@ class StudentController extends Controller
             'first_name' => 'required',
             'last_name'  => 'required',
             'email'      => 'required|email|unique:students,email',
+            'phone_number' => 'required', 
             'course'     => 'required',
             'year_level' => 'required|integer',
         ]);
@@ -52,7 +53,6 @@ class StudentController extends Controller
     public function update(Request $request, Student $student)
     {
         $data = $request->validate([
-            'student_id' => ['required', Rule::unique('students', 'student_id')->ignore($student->id)],
             'first_name' => 'required',
             'last_name'  => 'required',
             'email'      => ['required', 'email', Rule::unique('students', 'email')->ignore($student->id)],

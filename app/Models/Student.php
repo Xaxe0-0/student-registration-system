@@ -11,7 +11,12 @@ class Student extends Model
         'first_name',
         'last_name',
         'email',
+        'phone_number',
         'course',
         'year_level',
+    ];
+    protected $casts = [
+        'phone_number' => 'encrypted'
+
     ];
 }
