@@ -8,27 +8,41 @@ use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(Student::all());
+        $query = Student::with('department');
+
+        // Search by first name, last name, or email
+        if ($request->has('search')) {
+            $search = $request->search;
+
+            $query->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                  ->orWhere('last_name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter by department
+        if ($request->has('department_id')) {
+            $query->where('department_id', $request->department_id);
+        }
+
+        // Pagination: 10 students per page
+        return response()->json($query->paginate(10));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $data = $request->validate([
             'student_id' => 'required|unique:students,student_id',
             'first_name' => 'required',
-            'last_name'  => 'required',
-            'email'      => 'required|email|unique:students,email',
-            'phone_number' => 'required', 
-            'course'     => 'required',
+            'last_name' => 'required',
+            'email' => 'required|email|unique:students,email',
+            'phone_number' => 'required',
+            'course' => 'required',
             'year_level' => 'required|integer',
+            'department_id' => 'required|exists:departments,id',
         ]);
 
         $student = Student::create($data);
@@ -39,24 +53,25 @@ class StudentController extends Controller
         ], 201);
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Student $student)
     {
-        return response()->json($student);
+        return response()->json(
+            $student->load('department')
+        );
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Student $student)
     {
         $data = $request->validate([
             'first_name' => 'required',
-            'last_name'  => 'required',
-            'email'      => ['required', 'email', Rule::unique('students', 'email')->ignore($student->id)],
-            'course'     => 'required',
+            'last_name' => 'required',
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('students', 'email')
+                    ->ignore($student->id),
+            ],
+            'course' => 'required',
             'year_level' => 'required|integer',
         ]);
 
@@ -68,9 +83,6 @@ class StudentController extends Controller
         ]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Student $student)
     {
         $student->delete();
